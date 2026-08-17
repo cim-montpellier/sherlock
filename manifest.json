@@ -1,0 +1,13 @@
+{
+  "name": "Le Londres de Sherlock Holmes",
+  "short_name": "Sherlock Map",
+  "description": "Carte interactive canon du Londres de Sherlock Holmes — 106 lieux, enquêtes, jeux.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#14110c",
+  "theme_color": "#14110c",
+  "orientation": "any",
+  "icons": [
+    { "src": "assets/img/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
