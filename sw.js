@@ -1,5 +1,5 @@
 // Service worker — Le Londres de Sherlock Holmes (cache-first, hors-ligne complet)
-const CACHE='sherlock-v3';
+const CACHE='sherlock-v10';
 const CORE=['./','./index.html','./css/style.css','./js/app.js','./manifest.json',
  './data/locations.js','./data/locations_p1.js','./data/cases.js','./data/annexes.js',
  './data/games.js','./data/quotes_fr.js','./data/i18n_en_locations.js','./data/i18n_en_content.js',

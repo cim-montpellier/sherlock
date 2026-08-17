@@ -236,10 +236,10 @@ const LOCATIONS = [
 
 // ---------- POURSUITES ANIMÉES (P0 : 2 itinéraires) ----------
 const CHASES = [
-{ id:"aurora", name:"⚓ La chasse à l'Aurora (SIGN, 1888)", color:"#37657d", speed: 2600,
+{ id:"aurora", name:"⚓ La chasse à l'Aurora (SIGN, 1888)", color:"#37657d", speed: 1400,
   desc:"De Westminster aux marais de Plumstead : la vedette de police poursuit l'Aurora à pleine vapeur dans la nuit. « If we burn the boat we must have them! »",
   icon:"🚤",
-  path:[[51.5010,-0.1240],[51.5060,-0.1150],[51.5079,-0.1040],[51.5090,-0.0920],[51.5079,-0.0877],[51.5060,-0.0780],[51.5081,-0.0700],[51.5040,-0.0560],[51.4990,-0.0400],[51.4930,-0.0250],[51.4870,-0.0080],[51.4830,0.0080],[51.4880,0.0250],[51.4920,0.0450],[51.4890,0.0650],[51.4860,0.0850]],
+  path:[[51.5015,-0.1225],[51.5060,-0.1160],[51.5090,-0.1080],[51.5098,-0.0990],[51.5080,-0.0900],[51.5076,-0.0860],[51.5060,-0.0780],[51.5050,-0.0740],[51.5028,-0.0680],[51.5035,-0.0560],[51.5060,-0.0480],[51.5080,-0.0420],[51.5075,-0.0355],[51.5020,-0.0330],[51.4930,-0.0300],[51.4860,-0.0270],[51.4825,-0.0200],[51.4838,-0.0100],[51.4880,-0.0030],[51.4960,0.0000],[51.5040,0.0030],[51.5080,0.0080],[51.5060,0.0150],[51.4990,0.0180],[51.4930,0.0260],[51.4900,0.0350],[51.4900,0.0450],[51.4930,0.0550],[51.4960,0.0650],[51.5000,0.0760],[51.5010,0.0870],[51.4985,0.0920]],
   steps:["Départ de Westminster au crépuscule","Embarquement de Holmes et Watson face à la Tour","L'Aurora repérée près des docks Jacobson","Pleine vapeur — les chaudières rougissent","Tir de Tonga : la fléchette frôle Holmes","Small s'échoue dans les marais de Plumstead"] },
 { id:"stud_cab", name:"🐎 En fiacre vers la scène du crime (STUD, 1881)", color:"#a03232", speed: 2000,
   desc:"Du 221B à Lauriston Gardens : la toute première sortie de Holmes et Watson, un matin de mars 1881, à travers le brouillard couleur de boue.",
