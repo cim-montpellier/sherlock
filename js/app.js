@@ -921,6 +921,7 @@ function tnStart(){
   tnPrevBase=currentBase;
   if(currentLayer) map.removeLayer(currentLayer);
   currentLayer=BASEMAPS.satellite.make(); currentLayer.addTo(map); currentBase='satellite';
+  const bs=document.getElementById('baseSelect'); if(bs) bs.value='satellite';
   ['paper','night','parchment','none'].forEach(k=>document.body.classList.remove('tile-css-'+k));
   document.body.classList.add('tile-css-none');
   if(!map.getPane(TN_PANE)){ map.createPane(TN_PANE); map.getPane(TN_PANE).style.zIndex=450; }
@@ -943,7 +944,7 @@ function tnStart(){
   const up=()=>{ removeEventListener('mousemove',drag); removeEventListener('touchmove',drag); };
   tnHandle.addEventListener('mousedown',()=>{ addEventListener('mousemove',drag); addEventListener('mouseup',up,{once:true}); });
   tnHandle.addEventListener('touchstart',()=>{ addEventListener('touchmove',drag,{passive:false}); addEventListener('touchend',up,{once:true}); });
-  map.on('move zoom resize',tnApply);
+  map.on('move zoom viewreset resize',tnApply);
   $('tnSpots').innerHTML=TN_SPOTS.map((s,i)=>'<button class="tn-spot" data-i="'+i+'">'+(LANG==='en'?s.en:s.fr)+'</button>').join('');
   document.querySelectorAll('.tn-spot').forEach(b=>b.onclick=()=>{
     const s=TN_SPOTS[+b.dataset.i]; map.flyTo(s.coords,s.z,{duration:1.2}); });
@@ -954,21 +955,25 @@ function tnStart(){
 }
 function tnApply(){
   const pane=map.getPane(TN_PANE); if(!pane) return;
-  pane.style.clipPath='inset(0 '+(100-tnPct*100)+'% 0 0)';
+  // clip en coordonnées de CALQUE (le pane est transformé par Leaflet : les % ne marchent pas)
+  const nw=map.containerPointToLayerPoint([0,0]);
+  const se=map.containerPointToLayerPoint(map.getSize());
+  const clipX=nw.x+(se.x-nw.x)*tnPct;
+  pane.style.clip='rect('+nw.y+'px, '+clipX+'px, '+se.y+'px, '+nw.x+'px)';
   if(tnHandle) tnHandle.style.left=(tnPct*100)+'%';
 }
 function tnStop(){
   if(!tnActive) return; tnActive=false;
-  map.off('move zoom resize',tnApply);
+  map.off('move zoom viewreset resize',tnApply);
   if(tnLayer){ map.removeLayer(tnLayer); tnLayer=null; }
   if(tnHandle){ tnHandle.remove(); tnHandle=null; }
-  const pane=map.getPane(TN_PANE); if(pane) pane.style.clipPath='';
+  const pane=map.getPane(TN_PANE); if(pane) pane.style.clip='';
   if(currentLayer) map.removeLayer(currentLayer);
   currentBase=null; setBase(tnPrevBase||'victorian');
 }
 
 // ================== 🚪 LA CHAMBRE CLOSE (escape room) ==================
-let escWall=0, escFlags=null, escItems=null, escLeft=0, escTimerInt=null, escOver=false;
+let escWall=0, escFlags=null, escItems=null, escLeft=0, escTimerInt=null, escOver=false, escStarted=false;
 let escAudio=null;
 function escSoundStart(){
   try{
@@ -1003,15 +1008,38 @@ function escSoundStop(){
   clearInterval(escAudio.tick); escAudio.tick=null;
   clearTimeout(escAudio.creakT);
 }
+function escHelpText(){
+  return LANG==='en'
+   ? '<b style="color:var(--gold-l)">HOW TO PLAY</b><br>🎯 <b>Goal:</b> find the hidden safe, take the letters, and escape through the veranda before the 15 minutes run out.<br>👆 <b>Click</b> suspicious objects in the scene — active zones light up in gold when hovered.<br>‹ › <b>Arrows:</b> move between the 4 walls of the study.<br>🎒 <b>Inventory</b> (top right): collected items appear there — <b>click an item to use or READ it</b>.<br>💡 button: briefly reveals the clickable zones of the current wall.<br>? button: shows this help again.'
+   : '<b style="color:var(--gold-l)">COMMENT JOUER</b><br>🎯 <b>Objectif :</b> trouver le coffre caché, prendre les lettres et fuir par la véranda avant la fin des 15 minutes.<br>👆 <b>Cliquez</b> les objets suspects du décor — les zones actives s\u2019illuminent en doré au survol.<br>‹ › <b>Flèches :</b> passer d\u2019un mur à l\u2019autre (4 murs).<br>🎒 <b>Inventaire</b> (en haut à droite) : les objets récoltés s\u2019y rangent — <b>cliquez un objet pour l\u2019utiliser ou le LIRE</b>.<br>💡 : révèle brièvement les zones cliquables du mur.<br>? : réaffiche cette aide.';
+}
 function escStart(){
-  escWall=0; escFlags=new Set(); escItems=new Set(); escOver=false;
+  escWall=0; escFlags=new Set(); escItems=new Set(); escOver=false; escStarted=false;
   escLeft=ESCAPE.time;
-  escSoundStart();
   $('escOverlay').classList.remove('hidden');
   if(escTimerInt) clearInterval(escTimerInt);
-  escTimerInt=setInterval(escTick,1000);
-  escMsgHTML(`<b style="color:var(--gold-l)">${TT(ESCAPE.title)}</b> — ${TT(ESCAPE.intro)}`);
+  const m=Math.floor(ESCAPE.time/60);
+  $('escTimer').textContent=m+':00'; $('escTimer').classList.remove('low');
   escRender();
+  escMsgHTML(`<b style="color:var(--gold-l)">${TT(ESCAPE.title)}</b> — ${TT(ESCAPE.intro)}<br><br>`+escHelpText()+
+    `<br><button class="g-btn" id="escBegin">▶ ${LANG==='en'?'BEGIN — the clock starts':'COMMENCER — le chrono démarre'}</button>`);
+  $('escBegin').onclick=escBegin;
+}
+function escBegin(){
+  if(escStarted) return;
+  escStarted=true;
+  escSoundStart();
+  escTimerInt=setInterval(escTick,1000);
+  escMsgHTML(LANG==='en'
+    ? '🕰️ The clock is ticking. Search the room — start with anything that looks out of place. (💡 reveals zones, ? shows help.)'
+    : '🕰️ Le chrono tourne. Fouillez la pièce — commencez par ce qui semble déplacé. (💡 révèle les zones, ? réaffiche l\u2019aide.)');
+  escHintFlash();
+}
+function escHintFlash(){
+  document.querySelectorAll('.esc-hot').forEach(el=>{
+    el.classList.add('flash');
+    setTimeout(()=>el.classList.remove('flash'),1800);
+  });
 }
 function escTick(){
   if(escOver) return;
@@ -1049,6 +1077,7 @@ function escRender(){
 function escMsgHTML(html){ const m=$('escMsg'); if(m){ m.innerHTML=html; m.scrollTop=0; } }
 function escClick(i){
   if(escOver) return;
+  if(!escStarted){ return; }
   const hs=ESCAPE.walls[escWall].hotspots[i];
   // objet requis ?
   if(hs.need && !escItems.has(hs.need) && !(hs.once&&escFlags.has(hs.once))){
@@ -1120,6 +1149,8 @@ function escEnd(win){
   $('escAgain').onclick=escStart;
 }
 $('escClose').onclick=()=>{ escOver=true; clearInterval(escTimerInt); escSoundStop(); $('escOverlay').classList.add('hidden'); };
+$('escHelp').onclick=()=>escMsgHTML(escHelpText());
+$('escHint').onclick=escHintFlash;
 $('escPrev').onclick=()=>{ escWall=(escWall+ESCAPE.walls.length-1)%ESCAPE.walls.length; escRender(); };
 $('escNext').onclick=()=>{ escWall=(escWall+1)%ESCAPE.walls.length; escRender(); };
 

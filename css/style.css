@@ -436,3 +436,9 @@ body.tile-css-none #vignette{background:none;box-shadow:inset 0 0 90px rgba(20,1
 #confDots{display:flex;gap:5px;flex:1;justify-content:center}
 @media (max-width:760px){#confStage{width:100vw;height:100vh;max-height:100vh;border:none}
   #confImgWrap{aspect-ratio:auto;flex:1}#confSub{font-size:.85rem;min-height:60px}}
+
+.esc-mini{font-family:var(--serif);width:34px;height:30px;background:transparent;border:1px solid #453b2a;
+  color:var(--gold);cursor:pointer;font-size:.9rem}
+.esc-mini:hover{border-color:var(--gold);background:rgba(201,162,39,.12)}
+.esc-hot.flash{border-color:rgba(201,162,39,.95)!important;background:rgba(201,162,39,.18)!important;
+  box-shadow:0 0 22px rgba(201,162,39,.6)!important}
