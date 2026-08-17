@@ -14,7 +14,9 @@ body{font-family:var(--serif);background:var(--ink);color:var(--txt);overflow:hi
 .cine-scene{position:relative;height:100vh;display:flex;align-items:center;justify-content:center;
   text-align:center;scroll-snap-align:start;overflow:hidden}
 .cine-bg{position:absolute;inset:-6%;background-size:cover;background-position:center;
-  filter:brightness(.42) saturate(.85);transform:scale(1.08);transition:transform 1.2s ease}
+  filter:none;transform:scale(1.08);transition:transform 1.2s ease}
+/* lisibilité du texte sans ternir l'image : léger voile local derrière le bloc texte */
+.cine-txt{background:radial-gradient(ellipse at center,rgba(10,8,5,.45) 0%,transparent 72%)}
 .cine-scene.inview .cine-bg{transform:scale(1.0)}
 .cine-txt{position:relative;z-index:2;max-width:760px;padding:2rem;animation:rise 1.2s ease}
 .cine-txt blockquote{font-size:1.5rem;line-height:1.7;color:var(--txt);font-style:italic;
@@ -58,11 +60,12 @@ body{font-family:var(--serif);background:var(--ink);color:var(--txt);overflow:hi
 
 /* ---------- CARTE + GRADING CINÉMA ---------- */
 #map{position:fixed;inset:56px 0 0 0;background:#181410}
+/* plus aucun filtre sur les cartes historiques */
 .map-tiles-1895{filter:none}
 /* Habillage selon le fond choisi (classe portée par <body>) */
-body.tile-css-paper #map .leaflet-tile-pane{filter:sepia(.18) saturate(.92) contrast(1.03)}
-body.tile-css-night #map .leaflet-tile-pane{filter:sepia(.85) brightness(.62) contrast(1.12) saturate(.55) hue-rotate(-8deg)}
-body.tile-css-parchment #map .leaflet-tile-pane{filter:sepia(.45) saturate(.75) contrast(1.02) brightness(1.02)}
+/* AUCUN filtre sur les fonds de carte — rendu brut pour tous */
+body.tile-css-paper #map .leaflet-tile-pane,
+body.tile-css-night #map .leaflet-tile-pane,
 body.tile-css-none #map .leaflet-tile-pane{filter:none}
 #vignette{position:fixed;inset:56px 0 0 0;pointer-events:none;z-index:900;
   background:radial-gradient(ellipse at center,transparent 62%,rgba(58,44,20,.28) 100%);
@@ -442,3 +445,4 @@ body.tile-css-none #vignette{background:none;box-shadow:inset 0 0 90px rgba(20,1
 .esc-mini:hover{border-color:var(--gold);background:rgba(201,162,39,.12)}
 .esc-hot.flash{border-color:rgba(201,162,39,.95)!important;background:rgba(201,162,39,.18)!important;
   box-shadow:0 0 22px rgba(201,162,39,.6)!important}
+

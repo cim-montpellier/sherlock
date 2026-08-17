@@ -53,24 +53,19 @@ const BASEMAPS = {
       L.tileLayer('https://mapseries-tilesets.s3.amazonaws.com/1inch_2nd_ed/{z}/{x}/{y}.png',
         {maxZoom:19, maxNativeZoom:16, attribution:NLS_ATTR+' · OS one-inch 1885-1900'}),
       L.tileLayer('https://mapseries-tilesets.s3.amazonaws.com/london_1890s/{z}/{x}/{y}.png',
-        {maxZoom:19, maxNativeZoom:18, minZoom:10, errorTileUrl:TRANSPARENT_TILE,
+        {maxZoom:19, maxNativeZoom:18, minZoom:15, errorTileUrl:TRANSPARENT_TILE,
          attribution:'OS London 5ft 1890s'})]),
     css:'paper' },
-  oneinch: {
-    label:{fr:'🚂 Angleterre 1890 (une carte au pouce)',en:'🚂 England 1890 (one-inch)'},
-    make:()=>L.tileLayer('https://mapseries-tilesets.s3.amazonaws.com/1inch_2nd_ed/{z}/{x}/{y}.png',
-      {maxZoom:19, maxNativeZoom:16, attribution:NLS_ATTR+' · OS one-inch 1885-1900'}),
+  bartholomew: {
+    label:{fr:'🎨 Bartholomew 1900 (couleurs)',en:'🎨 Bartholomew 1900 (colour)'},
+    make:()=>L.tileLayer('https://mapseries-tilesets.s3.amazonaws.com/bartholomew_great_britain/{z}/{x}/{y}.png',
+      {maxZoom:19, maxNativeZoom:15, attribution:NLS_ATTR+' · Bartholomew half-inch c.1900'}),
     css:'paper' },
   night: {
-    label:{fr:'🌙 Nuit victorienne (stylisé)',en:'🌙 Victorian night (stylised)'},
-    make:()=>L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+    label:{fr:'🌙 Londres noir (sombre)',en:'🌙 Dark London'},
+    make:()=>L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
       {attribution:'&copy; OpenStreetMap &copy; CARTO', maxZoom:19}),
     css:'night' },
-  parchment: {
-    label:{fr:'📜 Parchemin épuré (moderne)',en:'📜 Clean parchment (modern)'},
-    make:()=>L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-      {attribution:'&copy; OpenStreetMap &copy; CARTO', maxZoom:19}),
-    css:'parchment' },
   modern: {
     label:{fr:'🏙️ Londres moderne (OSM)',en:'🏙️ Modern London (OSM)'},
     make:()=>L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
@@ -89,7 +84,7 @@ function setBase(name){
   if(currentLayer){ map.removeLayer(currentLayer); }
   currentLayer=BASEMAPS[name].make(); currentLayer.addTo(map);
   currentBase=name; localStorage.setItem('shbase',name);
-  ['paper','night','parchment','none'].forEach(k=>document.body.classList.remove('tile-css-'+k));
+  ['paper','night','none'].forEach(k=>document.body.classList.remove('tile-css-'+k));
   document.body.classList.add('tile-css-'+BASEMAPS[name].css);
   const sel=document.getElementById('baseSelect'); if(sel) sel.value=name;
 }
@@ -100,7 +95,7 @@ function buildBaseSelect(){
   sel.value=currentBase||'victorian';
   sel.onchange=()=>setBase(sel.value);
 }
-setBase(localStorage.getItem('shbase')||'victorian');
+const _sb=localStorage.getItem('shbase'); setBase((_sb&&!['parchment','oneinch'].includes(_sb))?_sb:'victorian');
 buildBaseSelect();
 
 // ---------- ÉTAT ----------
@@ -922,14 +917,14 @@ function tnStart(){
   if(currentLayer) map.removeLayer(currentLayer);
   currentLayer=BASEMAPS.satellite.make(); currentLayer.addTo(map); currentBase='satellite';
   const bs=document.getElementById('baseSelect'); if(bs) bs.value='satellite';
-  ['paper','night','parchment','none'].forEach(k=>document.body.classList.remove('tile-css-'+k));
+  ['paper','night','none'].forEach(k=>document.body.classList.remove('tile-css-'+k));
   document.body.classList.add('tile-css-none');
   if(!map.getPane(TN_PANE)){ map.createPane(TN_PANE); map.getPane(TN_PANE).style.zIndex=450; }
   tnLayer=L.layerGroup([
     L.tileLayer('https://mapseries-tilesets.s3.amazonaws.com/1inch_2nd_ed/{z}/{x}/{y}.png',
       {maxZoom:19,maxNativeZoom:16,pane:TN_PANE}),
     L.tileLayer('https://mapseries-tilesets.s3.amazonaws.com/london_1890s/{z}/{x}/{y}.png',
-      {maxZoom:19,maxNativeZoom:18,minZoom:10,pane:TN_PANE,errorTileUrl:TRANSPARENT_TILE})
+      {maxZoom:19,maxNativeZoom:18,minZoom:15,pane:TN_PANE,errorTileUrl:TRANSPARENT_TILE})
   ]).addTo(map);
   tnHandle=document.createElement('div'); tnHandle.id='tnHandle';
   const todayTag = LANG==='en' ? 'TODAY' : "AUJOURD'HUI";

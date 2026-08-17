@@ -140,3 +140,18 @@ Ensuite : « Londres, alors et aujourd'hui » (rideau comparateur) puis « La Co
   · FILET DE SÉCURITÉ : dès que le coffre est découvert, un bouton permanent 🔒 apparaît dans la barre de l'escape (accès direct au cadran à tout moment) ; retiré au restart/fermeture.
   · RECALAGE HOTSPOTS mur cheminée d'après la capture (la zone portrait était décalée à gauche du tableau) : clock 55,40,12x18 ; portrait 50,6,24x36 ; embers 44,70,20x20.
   · sw → sherlock-v5. QC : scénario du bug simulé (re-clic après détour → escSafe rappelé ✔), 0 hotspot hors-cadre, HTTP 200.
+
+- 17/08 P26 (retrait des filtres cartes, demande utilisateur) : PURGE COMPLÈTE des filtres sur les fonds de carte —
+  · .l5ft-tiles (harmonisation London 5ft ajoutée en P26-préc.) : SUPPRIMÉ (CSS + className dans les 2 tileLayer) ;
+  · tile-css-paper (sepia .18 sur « Londres 1895 » et « Angleterre 1890 ») : filter:none — les scans NLS s'affichent dans leurs couleurs d'origine ;
+  · vestige map-tiles-1895 sur l'annexe Tamise : retiré ;
+  · CONSERVÉS (volontairement, ce sont des STYLES et non des harmonisations) : 🌙 Nuit victorienne (filtre sombre = son identité) et 📜 Parchemin (idem) — les fonds « Londres 1895 », « Angleterre 1890 », OSM et satellite sont désormais 100 % bruts ;
+  · sw → sherlock-v7. QC : grep l5ft=0, tile-css-paper=none, syntaxe OK, HTTP 200.
+
+- 17/08 P27 (purge totale des filtres + réglage 5ft, demande utilisateur) :
+  · ZÉRO FILTRE sur tous les fonds : Nuit victorienne rendue brute elle aussi (filter:none pour paper/night/none) — le fond « Nuit » est désormais simplement le CARTO voyager naturel ;
+  · « Parchemin épuré » SUPPRIMÉ du registre BASEMAPS (5 fonds restants : Londres 1895, Angleterre 1890, Nuit, OSM, Satellite) ; garde-fou : les visiteurs ayant 'parchment' en localStorage sont migrés sur 'victorian' ;
+  · « Londres 1895 » : le plan London 5ft n'apparaît qu'à partir du ZOOM 15 (minZoom:15, appliqué aussi au mode Alors/Aujourd'hui) → vue uniforme one-inch aux zooms larges, détail immeuble-par-immeuble en zoom rapproché ;
+  · sw → sherlock-v8. QC : 1 seule occurrence 'parchment' (le garde-fou), minZoom:15 ×2, filtres tuiles=none, HTTP 200.
+
+- 17/08 P28 (diversification des fonds, remarque utilisateur « 1895 et 1890 très similaires ») : exact — « Angleterre 1890 » (one-inch seul) était devenu un doublon de « Londres 1895 » sous z15 → SUPPRIMÉ (migration localStorage) ; DÉCOUVERTE par sondes : le tileset NLS bartholomew_great_britain répond (z≤15) → AJOUT « 🎨 Bartholomew 1900 (couleurs) » — la célèbre demi-pouce hypsométrique (parcs verts, routes rouges, style atlas de voyage), visuellement très distincte, vérifiée sur échantillon (Regent's Park/Baker St lisibles) ; « Nuit victorienne » (dénaturée depuis le retrait des filtres) remplacée par « 🌙 Londres noir » = CARTO dark_matter NATIF (sombre sans aucun filtre) ; sélecteur final : Londres 1895 (OS) · Bartholomew 1900 couleurs · Londres noir · OSM moderne · Satellite — 5 fonds tous réellement différents, zéro filtre ; sw → v9. QC : syntaxe OK, HTTP 200. Candidats testés et indisponibles consignés : OS 6inch/25inch/quarter/half/7th/ten-mile (404), OpenHistoricalMap (000).
