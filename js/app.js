@@ -1015,6 +1015,7 @@ function escHelpText(){
 }
 function escStart(){
   escWall=0; escFlags=new Set(); escItems=new Set(); escOver=false; escStarted=false;
+  const q=document.getElementById('escSafeQuick'); if(q) q.remove();
   escLeft=ESCAPE.time;
   $('escOverlay').classList.remove('hidden');
   if(escTimerInt) clearInterval(escTimerInt);
@@ -1089,7 +1090,7 @@ function escClick(i){
   if(hs.endgame){ escEnd(true); return; }
   // déjà fait ?
   if(hs.once && escFlags.has(hs.once)){
-    if(hs.unlock==='safe'){ escSafe(); return; }
+    if(hs.detail && hs.detail.unlock==='safe'){ escSafe(); return; }
     escMsgHTML(TT(hs.detail.text||{fr:'Déjà fouillé.',en:'Already searched.'})); return; }
   const d=hs.detail;
   let html=(d.img?`<img src="${d.img}">`:'')+`<div>${TT(d.text)}</div>`;
@@ -1101,7 +1102,8 @@ function escClick(i){
   if(d.flag) escFlags.add(d.flag);
   if(hs.once) escFlags.add(hs.once);
   if(d.unlock==='safe'){ escFlags.add('safe_found');
-    html+=`<button class="g-btn" id="escToSafe">${LANG==='en'?'Face the safe':'Face au coffre'} ▶</button>`; }
+    html+=`<button class="g-btn" id="escToSafe">${LANG==='en'?'Face the safe':'Face au coffre'} ▶</button>`;
+    escSafeBtn(); }
   escMsgHTML(html);
   const b=$('escToSafe'); if(b) b.onclick=escSafe;
   escRender();
@@ -1148,7 +1150,16 @@ function escEnd(win){
   if(win) ach('esc_win', LANG==='en'?'The Locked Room — escaped!':'La Chambre close — évadé !', mm+':'+String(ss).padStart(2,'0'), '🚪');
   $('escAgain').onclick=escStart;
 }
-$('escClose').onclick=()=>{ escOver=true; clearInterval(escTimerInt); escSoundStop(); $('escOverlay').classList.add('hidden'); };
+function escSafeBtn(){
+  if(document.getElementById('escSafeQuick')) return;
+  const b=document.createElement('button');
+  b.id='escSafeQuick'; b.className='esc-mini'; b.title=LANG==='en'?'The safe':'Le coffre'; b.textContent='🔒';
+  b.onclick=escSafe;
+  const hint=document.getElementById('escHint');
+  hint.parentNode.insertBefore(b, hint.nextSibling);
+}
+$('escClose').onclick=()=>{ escOver=true; clearInterval(escTimerInt); escSoundStop(); $('escOverlay').classList.add('hidden');
+  const q=document.getElementById('escSafeQuick'); if(q) q.remove(); };
 $('escHelp').onclick=()=>escMsgHTML(escHelpText());
 $('escHint').onclick=escHintFlash;
 $('escPrev').onclick=()=>{ escWall=(escWall+ESCAPE.walls.length-1)%ESCAPE.walls.length; escRender(); };
