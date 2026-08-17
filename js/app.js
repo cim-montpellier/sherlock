@@ -215,8 +215,19 @@ function matchSearch(loc){
 $('search').addEventListener('input',e=>{ q=e.target.value.trim().toLowerCase(); refresh(); });
 
 // ---------- MODES ----------
+// menu hamburger (mobile)
+const menuBtn=document.getElementById('menuBtn');
+if(menuBtn){
+  menuBtn.onclick=()=>{
+    const m=document.getElementById('modes');
+    m.classList.toggle('open'); menuBtn.classList.toggle('open');
+  };
+}
 document.querySelectorAll('.mode-btn').forEach(b=>{
   b.onclick=()=>{
+    // refermer le menu déroulant mobile après sélection
+    const m=document.getElementById('modes');
+    if(m.classList.contains('open')){ m.classList.remove('open'); menuBtn&&menuBtn.classList.remove('open'); }
     document.querySelectorAll('.mode-btn').forEach(x=>x.classList.remove('active'));
     b.classList.add('active');
     state.mode=b.dataset.mode;
