@@ -242,6 +242,8 @@ document.querySelectorAll('.mode-btn').forEach(b=>{
     $('gamesPanel').classList.add('hidden'); // les jeux vivent désormais dans le hub Enquête
     $('investPanel').classList.toggle('hidden', state.mode!=='invest');
     if(state.mode==='invest') invMenu();
+    $('tnBar').classList.toggle('hidden', state.mode!=='thennow');
+    if(state.mode==='thennow') tnStart(); else tnStop();
     if(state.mode!=='games') endAllGames();
   };
 });
@@ -758,7 +760,9 @@ function invMenu(){
     <div class="annex-card" id="menuHunt"><b>${T('gHunt')}</b><p>${T('gHuntP')}</p></div>
     <div class="annex-card" id="menuQuiz"><b>${T('gQuiz')}</b><p>${T('gQuizP')}</p></div>
     <div class="annex-card" id="menuMissions"><b>${T('gMis')}</b><p>${T('gMisP')}</p></div>
-    <div class="annex-card" id="menuFog"><b>${T('gFog')}</b><p>${T('gFogP')}</p></div>`;
+    <div class="annex-card" id="menuFog"><b>${T('gFog')}</b><p>${T('gFogP')}</p></div>
+    <div class="annex-card" id="menuEsc"><b>🚪 ${TT(ESCAPE.title)}</b>
+      <p>${LANG==='en'?'A Victorian escape room: 15 minutes inside Milverton\'s study. Find the safe, take the letters, get out.':'Un escape room victorien : 15 minutes dans le bureau de Milverton. Trouvez le coffre, prenez les lettres, sortez.'}</p></div>`;
   $('menuLangham').onclick=invHome;
   const openGame=(btnId)=>{ $('investPanel').classList.add('hidden');
     $('gamesPanel').classList.remove('hidden'); $(btnId).onclick(); };
@@ -766,6 +770,7 @@ function invMenu(){
   $('menuQuiz').onclick=()=>openGame('gBtnQuiz');
   $('menuMissions').onclick=()=>openGame('gBtnMissions');
   $('menuFog').onclick=()=>openGame('gBtnFog');
+  $('menuEsc').onclick=()=>{ $('investPanel').classList.add('hidden'); escStart(); };
 }
 function invHome(){
   const found=invState.clues.length, total=INVESTIGATION.clues.length;
@@ -782,10 +787,12 @@ function invHome(){
     <h3 style="margin-top:.8rem">🗣️ ${LANG==='en'?'Question the witnesses':'Interroger les témoins'}</h3>
     ${INVESTIGATION.suspects.map(s=>`<div class="sus-row" data-s="${s.id}"><img src="${s.img}"><div><b>${s.name}</b><span>${TT(s.role)}</span></div></div>`).join('')}
     <button class="g-btn" id="invVerdictBtn" style="width:100%;margin-top:.8rem">${invState.solved?(LANG==='en'?'✔ Case solved — review verdict':'✔ Affaire résolue — revoir le verdict'):(LANG==='en'?'⚖️ Deliver your verdict':'⚖️ Prononcer votre verdict')}</button>
+    ${invState.solved?`<button class="g-btn" id="confReplay" style="width:100%">🎭 ${LANG==='en'?'Replay the Final Confrontation':'Revoir la Confrontation finale'}</button>`:''}
     <button class="g-btn" id="invMenuBack" style="width:100%;background:transparent;color:var(--gold);border:1px solid var(--gold)">${LANG==='en'?'← Investigation menu':'← Menu Enquête'}</button>`;
   document.querySelectorAll('.sus-row').forEach(r=>r.onclick=()=>invChat(r.dataset.s));
   $('invVerdictBtn').onclick=invVerdict;
   $('invMenuBack').onclick=invMenu;
+  const cr=$('confReplay'); if(cr) cr.onclick=confStart;
 }
 function invTryClue(locId){
   if(state.mode!=='invest') return false;
@@ -887,13 +894,271 @@ function invVerdict(){
     invSave();
     if(allOk && Object.keys(invState.locked).length===V.slots.length){
       invState.solved=true; invSave();
-      $('vResult').innerHTML=`<div class="g-victory"><img class="g-img" src="${INVESTIGATION.verdict_img}">${TT(V.win)}</div>`;
+      $('vResult').innerHTML=`<div class="g-victory"><img class="g-img" src="${INVESTIGATION.verdict_img}">${TT(V.win)}</div>
+        <button class="g-btn" id="confLaunch" style="width:100%">🎭 ${LANG==='en'?'PLAY THE FINAL CONFRONTATION':'JOUER LA CONFRONTATION FINALE'}</button>`;
+      $('confLaunch').onclick=confStart;
       ach('case_solved', LANG==='en'?'CASE SOLVED!':'AFFAIRE RÉSOLUE !', TT(INVESTIGATION.title), '🎩');
     } else {
       $('vResult').innerHTML=`<div class="g-quote" style="border-color:#a03232">${TT(V.lose)}</div>`;
     }
   };
 }
+// ================== ALORS / AUJOURD'HUI (rideau temporel) ==================
+let tnActive=false, tnLayer=null, tnHandle=null, tnPct=0.5, tnPrevBase=null;
+const TN_PANE='thenPane';
+const TN_SPOTS=[
+  { fr:"Les docks de Swandam Lane", en:"Swandam Lane docks", coords:[51.5085,-0.0870], z:16 },
+  { fr:"221B Baker Street", en:"221B Baker Street", coords:[51.5238,-0.1586], z:16 },
+  { fr:"Le Pool de Londres", en:"The Pool of London", coords:[51.5060,-0.0700], z:15 },
+  { fr:"Jacobson's Yard (Millwall)", en:"Jacobson's Yard (Millwall)", coords:[51.5015,-0.0350], z:15 },
+  { fr:"Scotland Yard", en:"Scotland Yard", coords:[51.5063,-0.1265], z:16 },
+  { fr:"L'Arsenal de Woolwich", en:"Woolwich Arsenal", coords:[51.4920,0.0720], z:15 },
+  { fr:"Les marais de Plumstead", en:"Plumstead Marshes", coords:[51.4900,0.0900], z:14 },
+  { fr:"St Pancras / King's Cross", en:"St Pancras / King's Cross", coords:[51.5304,-0.1250], z:16 }
+];
+function tnStart(){
+  if(tnActive) return; tnActive=true;
+  tnPrevBase=currentBase;
+  if(currentLayer) map.removeLayer(currentLayer);
+  currentLayer=BASEMAPS.satellite.make(); currentLayer.addTo(map); currentBase='satellite';
+  ['paper','night','parchment','none'].forEach(k=>document.body.classList.remove('tile-css-'+k));
+  document.body.classList.add('tile-css-none');
+  if(!map.getPane(TN_PANE)){ map.createPane(TN_PANE); map.getPane(TN_PANE).style.zIndex=450; }
+  tnLayer=L.layerGroup([
+    L.tileLayer('https://mapseries-tilesets.s3.amazonaws.com/1inch_2nd_ed/{z}/{x}/{y}.png',
+      {maxZoom:19,maxNativeZoom:16,pane:TN_PANE}),
+    L.tileLayer('https://mapseries-tilesets.s3.amazonaws.com/london_1890s/{z}/{x}/{y}.png',
+      {maxZoom:19,maxNativeZoom:18,minZoom:10,pane:TN_PANE,errorTileUrl:TRANSPARENT_TILE})
+  ]).addTo(map);
+  tnHandle=document.createElement('div'); tnHandle.id='tnHandle';
+  const todayTag = LANG==='en' ? 'TODAY' : "AUJOURD'HUI";
+  tnHandle.innerHTML='<span class="tn-tag left">1895</span><div class="tn-knob">&#8644;</div><span class="tn-tag right">'+todayTag+'</span>';
+  $('map').appendChild(tnHandle);
+  tnPct=0.5; tnApply();
+  const drag=e=>{
+    const r=$('map').getBoundingClientRect();
+    const x=(e.touches?e.touches[0].clientX:e.clientX)-r.left;
+    tnPct=Math.min(.98,Math.max(.02,x/r.width)); tnApply(); e.preventDefault();
+  };
+  const up=()=>{ removeEventListener('mousemove',drag); removeEventListener('touchmove',drag); };
+  tnHandle.addEventListener('mousedown',()=>{ addEventListener('mousemove',drag); addEventListener('mouseup',up,{once:true}); });
+  tnHandle.addEventListener('touchstart',()=>{ addEventListener('touchmove',drag,{passive:false}); addEventListener('touchend',up,{once:true}); });
+  map.on('move zoom resize',tnApply);
+  $('tnSpots').innerHTML=TN_SPOTS.map((s,i)=>'<button class="tn-spot" data-i="'+i+'">'+(LANG==='en'?s.en:s.fr)+'</button>').join('');
+  document.querySelectorAll('.tn-spot').forEach(b=>b.onclick=()=>{
+    const s=TN_SPOTS[+b.dataset.i]; map.flyTo(s.coords,s.z,{duration:1.2}); });
+  $('tnTitle').textContent = LANG==='en' ? 'THEN / NOW' : "ALORS / AUJOURD'HUI";
+  $('tnHint').textContent = LANG==='en' ? "Drag the golden handle: Holmes's London (1895) on the left, today's city on the right."
+    : "Glissez la poignee doree : a gauche le Londres de Holmes (1895), a droite la ville d'aujourd'hui.";
+  ach('tn_open', LANG==='en'?'Time traveller!':'Voyageur temporel !', LANG==='en'?'Then / Now mode':"Mode Alors / Aujourd'hui", '\u23f0');
+}
+function tnApply(){
+  const pane=map.getPane(TN_PANE); if(!pane) return;
+  pane.style.clipPath='inset(0 '+(100-tnPct*100)+'% 0 0)';
+  if(tnHandle) tnHandle.style.left=(tnPct*100)+'%';
+}
+function tnStop(){
+  if(!tnActive) return; tnActive=false;
+  map.off('move zoom resize',tnApply);
+  if(tnLayer){ map.removeLayer(tnLayer); tnLayer=null; }
+  if(tnHandle){ tnHandle.remove(); tnHandle=null; }
+  const pane=map.getPane(TN_PANE); if(pane) pane.style.clipPath='';
+  if(currentLayer) map.removeLayer(currentLayer);
+  currentBase=null; setBase(tnPrevBase||'victorian');
+}
+
+// ================== 🚪 LA CHAMBRE CLOSE (escape room) ==================
+let escWall=0, escFlags=null, escItems=null, escLeft=0, escTimerInt=null, escOver=false;
+let escAudio=null;
+function escSoundStart(){
+  try{
+    escAudio=escAudio||{};
+    escAudio.ctx=escAudio.ctx||new (window.AudioContext||window.webkitAudioContext)();
+    const ctx=escAudio.ctx; ctx.resume();
+    // tic-tac : deux clics brefs alternés (oscillateur percussif)
+    escAudio.tick=setInterval(()=>{
+      if(escOver) return;
+      const o=ctx.createOscillator(), g=ctx.createGain();
+      o.type='square'; o.frequency.value=escAudio.tock?1750:2250; escAudio.tock=!escAudio.tock;
+      g.gain.setValueAtTime(.045,ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.05);
+      o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime+.06);
+    },1000);
+    // craquements de parquet aléatoires (bruit filtré, toutes les 12-30 s)
+    const creak=()=>{
+      if(escOver||!escAudio.tick) return;
+      const len=ctx.sampleRate*.25, buf=ctx.createBuffer(1,len,ctx.sampleRate);
+      const d=buf.getChannelData(0); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*(1-i/len);
+      const src=ctx.createBufferSource(); src.buffer=buf;
+      const bp=ctx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=300+Math.random()*300; bp.Q.value=6;
+      const g=ctx.createGain(); g.gain.value=.10;
+      src.connect(bp); bp.connect(g); g.connect(ctx.destination); src.start();
+      escAudio.creakT=setTimeout(creak, 12000+Math.random()*18000);
+    };
+    escAudio.creakT=setTimeout(creak, 9000);
+  }catch(e){}
+}
+function escSoundStop(){
+  if(!escAudio) return;
+  clearInterval(escAudio.tick); escAudio.tick=null;
+  clearTimeout(escAudio.creakT);
+}
+function escStart(){
+  escWall=0; escFlags=new Set(); escItems=new Set(); escOver=false;
+  escLeft=ESCAPE.time;
+  escSoundStart();
+  $('escOverlay').classList.remove('hidden');
+  if(escTimerInt) clearInterval(escTimerInt);
+  escTimerInt=setInterval(escTick,1000);
+  escMsgHTML(`<b style="color:var(--gold-l)">${TT(ESCAPE.title)}</b> — ${TT(ESCAPE.intro)}`);
+  escRender();
+}
+function escTick(){
+  if(escOver) return;
+  escLeft--;
+  const t=$('escTimer'); if(!t){clearInterval(escTimerInt);return;}
+  const m=Math.floor(escLeft/60), s=escLeft%60;
+  t.textContent=m+':'+String(s).padStart(2,'0');
+  t.classList.toggle('low', escLeft<=120);
+  if(escLeft===120 && escAudio && escAudio.ctx){ /* le tic-tac se resserre */
+    clearInterval(escAudio.tick);
+    escAudio.tick=setInterval(()=>{ if(escOver) return;
+      const ctx=escAudio.ctx, o=ctx.createOscillator(), g=ctx.createGain();
+      o.type='square'; o.frequency.value=escAudio.tock?1750:2250; escAudio.tock=!escAudio.tock;
+      g.gain.setValueAtTime(.06,ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.05);
+      o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime+.06);
+    },500); }
+  if(escLeft<=0) escEnd(false);
+}
+function escRender(){
+  const w=ESCAPE.walls[escWall];
+  $('escImg').src=w.img;
+  $('escWallName').textContent=TT(w.name);
+  $('escHots').innerHTML=w.hotspots.map((hs,i)=>{
+    const done=(hs.once&&escFlags.has(hs.once));
+    return `<div class="esc-hot ${done?'done':''}" data-i="${i}"
+      style="left:${hs.x}%;top:${hs.y}%;width:${hs.w}%;height:${hs.h}%"></div>`;
+  }).join('');
+  document.querySelectorAll('.esc-hot').forEach(el=>el.onclick=()=>escClick(+el.dataset.i));
+  // inventaire
+  $('escInv').innerHTML=[...escItems].map(id=>
+    `<span class="esc-item" data-it="${id}" title="${TT(ESCAPE.items[id].name)}">${ESCAPE.items[id].icon}</span>`).join('');
+  document.querySelectorAll('.esc-item').forEach(el=>el.onclick=()=>escUseItem(el.dataset.it));
+}
+function escMsgHTML(html){ const m=$('escMsg'); if(m){ m.innerHTML=html; m.scrollTop=0; } }
+function escClick(i){
+  if(escOver) return;
+  const hs=ESCAPE.walls[escWall].hotspots[i];
+  // objet requis ?
+  if(hs.need && !escItems.has(hs.need) && !(hs.once&&escFlags.has(hs.once))){
+    escMsgHTML(TT(hs.needMsg)); return; }
+  // flag requis ?
+  if(hs.needFlag && !escFlags.has(hs.needFlag)){
+    escMsgHTML(TT(hs.needMsg)); return; }
+  // fin de partie ?
+  if(hs.endgame){ escEnd(true); return; }
+  // déjà fait ?
+  if(hs.once && escFlags.has(hs.once)){
+    if(hs.unlock==='safe'){ escSafe(); return; }
+    escMsgHTML(TT(hs.detail.text||{fr:'Déjà fouillé.',en:'Already searched.'})); return; }
+  const d=hs.detail;
+  let html=(d.img?`<img src="${d.img}">`:'')+`<div>${TT(d.text)}</div>`;
+  if(d.give && !escItems.has(d.give)){
+    escItems.add(d.give);
+    const it=ESCAPE.items[d.give];
+    html+=`<div style="color:var(--gold-l);margin-top:.4rem">${it.icon} ${TT(it.name)} — ${LANG==='en'?'added to inventory':'ajouté à l\'inventaire'}</div>`;
+  }
+  if(d.flag) escFlags.add(d.flag);
+  if(hs.once) escFlags.add(hs.once);
+  if(d.unlock==='safe'){ escFlags.add('safe_found');
+    html+=`<button class="g-btn" id="escToSafe">${LANG==='en'?'Face the safe':'Face au coffre'} ▶</button>`; }
+  escMsgHTML(html);
+  const b=$('escToSafe'); if(b) b.onclick=escSafe;
+  escRender();
+}
+function escUseItem(id){
+  const it=ESCAPE.items[id];
+  if(it.read){
+    escFlags.add(it.flagOnRead||'');
+    escMsgHTML((it.img?`<img src="${it.img}">`:'')+`<div>${TT(it.read)}</div>`);
+    escRender();
+  } else escMsgHTML(`${it.icon} ${TT(it.name)}`);
+}
+function escSafe(){
+  if(escFlags.has('have_letters')){
+    escMsgHTML(`<img src="${ESCAPE.safe.img_open}"><div>${LANG==='en'?'The safe is empty — the letters are yours. To the veranda!':'Le coffre est vide — les lettres sont à vous. À la véranda !'}</div>`);
+    return;
+  }
+  escMsgHTML(`<img src="${ESCAPE.safe.img_closed}"><div>${TT(ESCAPE.safe.prompt)}</div>
+    <div class="esc-dial"><input id="escCode" maxlength="4" inputmode="numeric" placeholder="····">
+    <button class="g-btn" id="escTry">${LANG==='en'?'Turn the dial':'Tourner le cadran'}</button></div>`);
+  $('escTry').onclick=()=>{
+    const v=($('escCode').value||'').replace(/\D/g,'');
+    if(v===ESCAPE.code){
+      escFlags.add(ESCAPE.safe.flagOnOpen);
+      escMsgHTML(`<img src="${ESCAPE.safe.img_open}"><div>${TT(ESCAPE.safe.right)}</div>`);
+      ach('esc_safe', LANG==='en'?'Safe cracked!':'Coffre percé !', '11:40', '🔓');
+      escRender();
+    } else {
+      escMsgHTML(`<div>${TT(ESCAPE.safe.wrong)}</div>
+        <button class="g-btn" id="escRetry">${LANG==='en'?'Try again':'Réessayer'}</button>`);
+      $('escRetry').onclick=escSafe;
+    }
+  };
+  $('escCode').addEventListener('keydown',e=>{ if(e.key==='Enter') $('escTry').click(); });
+}
+function escEnd(win){
+  escOver=true; clearInterval(escTimerInt); escSoundStop();
+  const img=win?ESCAPE.win_img:ESCAPE.lose_img;
+  const txt=win?TT(ESCAPE.win):TT(ESCAPE.lose);
+  const used=ESCAPE.time-escLeft, mm=Math.floor(used/60), ss=used%60;
+  escMsgHTML(`<img src="${img}"><div>${txt}</div>`+
+    (win?`<div style="color:var(--gold-l);margin-top:.4rem">⏱ ${LANG==='en'?'Escaped in':'Évadé en'} ${mm}:${String(ss).padStart(2,'0')}</div>`:'')+
+    `<button class="g-btn" id="escAgain">${win?(LANG==='en'?'Play again':'Rejouer'):(LANG==='en'?'Try again':'Retenter le cambriolage')}</button>`);
+  if(win) ach('esc_win', LANG==='en'?'The Locked Room — escaped!':'La Chambre close — évadé !', mm+':'+String(ss).padStart(2,'0'), '🚪');
+  $('escAgain').onclick=escStart;
+}
+$('escClose').onclick=()=>{ escOver=true; clearInterval(escTimerInt); escSoundStop(); $('escOverlay').classList.add('hidden'); };
+$('escPrev').onclick=()=>{ escWall=(escWall+ESCAPE.walls.length-1)%ESCAPE.walls.length; escRender(); };
+$('escNext').onclick=()=>{ escWall=(escWall+1)%ESCAPE.walls.length; escRender(); };
+
+// ================== LA CONFRONTATION FINALE ==================
+let confStep=0, confAudio=null, confAuto=true;
+function confStart(){
+  confStep=0; confAuto=true;
+  $('confOverlay').classList.remove('hidden');
+  $('confDots').innerHTML=CONFRONTATION.steps.map((_,i)=>'<span class="dot" data-i="'+i+'"></span>').join('');
+  document.querySelectorAll('#confDots .dot').forEach(d=>d.onclick=()=>{confStep=+d.dataset.i;confShow(true);});
+  confShow(true);
+  ach('conf_seen', LANG==='en'?'The Final Confrontation':'La Confrontation finale', LANG==='en'?'Justice was served':'Justice est passee', '🎭');
+}
+function confShow(play){
+  const s=CONFRONTATION.steps[confStep];
+  const img=$('confImg');
+  img.style.animation='none'; void img.offsetWidth; // relancer le Ken Burns
+  img.src=s.img; img.style.animation='';
+  $('confWho').textContent=(typeof s.who==='object')?TT(s.who):s.who;
+  $('confSub').textContent=TT(s.sub);
+  document.querySelectorAll('#confDots .dot').forEach((d,i)=>d.classList.toggle('on',i===confStep));
+  if(confAudio){ confAudio.pause(); confAudio=null; }
+  if(play){
+    confAudio=new Audio('assets/audio/'+s.audio+'.mp3');
+    confAudio.volume=.95;
+    confAudio.onended=()=>{ if(confAuto && confStep<CONFRONTATION.steps.length-1 && !$('confOverlay').classList.contains('hidden')){
+      confStep++; setTimeout(()=>confShow(true), 650); } };
+    confAudio.play().catch(()=>{});
+  }
+  $('confPlay').textContent = play ? '⏸' : '▶';
+}
+$('confClose').onclick=()=>{ if(confAudio){confAudio.pause();confAudio=null;} $('confOverlay').classList.add('hidden'); };
+$('confPrev').onclick=()=>{ if(confStep>0){ confStep--; confShow(true);} };
+$('confNext').onclick=()=>{ if(confStep<CONFRONTATION.steps.length-1){ confStep++; confShow(true);} };
+$('confPlay').onclick=()=>{
+  if(confAudio && !confAudio.paused){ confAudio.pause(); confAuto=false; $('confPlay').textContent='▶'; }
+  else if(confAudio){ confAuto=true; confAudio.play(); $('confPlay').textContent='⏸'; }
+  else { confAuto=true; confShow(true); } };
+
 // ================== ⑤ SUCCÈS & PARTAGE ==================
 const ACH_KEY='shach';
 let achievements=JSON.parse(localStorage.getItem(ACH_KEY)||'{}');

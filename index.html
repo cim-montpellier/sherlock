@@ -55,6 +55,7 @@
     <button class="mode-btn" data-mode="timeline">⏳ Chronologie</button>
     <button class="mode-btn" data-mode="annex">🏠 Annexes</button>
     <button class="mode-btn" data-mode="invest">🕵️ Enquête</button>
+    <button class="mode-btn" data-mode="thennow">🕰️ Alors ⇄ Aujourd'hui</button>
     <button class="mode-btn" data-mode="about">📜 Méthode</button>
   </nav>
   <select id="storyFilter"><option value="">— Tous les récits —</option></select>
@@ -132,6 +133,41 @@
     <p>Dartmoor, Stoke Moran, Reichenbach… 12 hauts lieux du canon hors de Londres.</p></div>
 </aside>
 
+<!-- OVERLAY CONFRONTATION -->
+<div id="confOverlay" class="hidden">
+  <div id="confStage">
+    <button class="ov-close" id="confClose">✕</button>
+    <div id="confImgWrap"><img id="confImg" src="" alt=""></div>
+    <div id="confBottom">
+      <div id="confWho"></div>
+      <div id="confSub"></div>
+      <div id="confCtl">
+        <button id="confPrev">‹</button>
+        <span id="confDots"></span>
+        <button id="confNext">›</button>
+        <button id="confPlay">▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- OVERLAY ESCAPE ROOM -->
+<div id="escOverlay" class="hidden">
+  <div id="escStage">
+    <button class="ov-close" id="escClose">✕</button>
+    <div id="escTop">
+      <div id="escTimer">15:00</div>
+      <div id="escWallName"></div>
+      <div id="escInv"></div>
+    </div>
+    <div id="escView">
+      <img id="escImg" src="" alt="">
+      <div id="escHots"></div>
+      <button class="esc-nav" id="escPrev">‹</button>
+      <button class="esc-nav" id="escNext">›</button>
+    </div>
+    <div id="escMsg"></div>
+  </div>
+</div>
 <!-- OVERLAY SALON 221B -->
 <div id="roomOverlay" class="hidden">
   <div id="roomStage">
@@ -180,6 +216,12 @@
     <div id="gameBody"></div>
   </div>
 </aside>
+<!-- BARRE ALORS/AUJOURD'HUI -->
+<div id="tnBar" class="hidden">
+  <div class="tn-head">🕰️ <b id="tnTitle">ALORS ⇄ AUJOURD'HUI</b></div>
+  <div class="tn-hint" id="tnHint">Glissez la poignée dorée : à gauche le Londres de Holmes (1895), à droite la ville d'aujourd'hui.</div>
+  <div id="tnSpots"></div>
+</div>
 <!-- PANNEAU ENQUÊTE -->
 <aside id="investPanel" class="hidden">
   <div id="invBody"></div>
@@ -211,6 +253,8 @@
 <script src="data/i18n_en_locations.js"></script>
 <script src="data/i18n_en_content.js"></script>
 <script src="data/investigation.js"></script>
+<script src="data/escape.js"></script>
+<script src="data/confrontation.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

@@ -78,3 +78,28 @@ Le panneau Enquête liste désormais aussi les 4 jeux (Chasse à Moriarty, Quiz,
 
 ---
 *Note de test : la progression est sauvegardée (localStorage). Pour rejouer l'enquête de zéro : console navigateur → `localStorage.removeItem('shinv_langham_emerald')` puis recharger.*
+
+
+---
+
+# 🚪 WALKTHROUGH — « La Chambre close » (escape room)
+**Accès :** menu 🕵️ Enquête → 🚪 La Chambre close. Chrono : 15 minutes. Navigation : flèches ‹ › entre les 4 murs.
+
+## Solution optimale (~2 minutes)
+1. **Mur Véranda** → cliquez **le pot d'aspidistra** (à droite de la porte) → 🗝️ petite clef de cuivre (inventaire).
+2. **Mur Bureau** → cliquez **le tiroir** (serrure de cuivre, sous le plateau) → il s'ouvre avec la clef → 📜 billet de Milverton (inventaire).
+3. **Inventaire** (barre du haut) → cliquez **📜 le billet** pour le LIRE → « l'heure de mon premier triomphe ouvre tous mes secrets » → le flag de compréhension est posé.
+4. **Mur Cheminée** → cliquez **la pendule arrêtée** → les aiguilles marquent **11h40**.
+5. **Mur Cheminée** → cliquez **le portrait** (n'est actif qu'après lecture du billet) → il pivote → le coffre apparaît → « Face au coffre ».
+6. **Cadran** → tapez **1140** → Entrée → le coffre s'ouvre, les lettres sont à vous (succès 🔓).
+7. **Mur Véranda** → cliquez **le verrou** (n'est actif qu'avec les lettres) → FUITE → écran de victoire avec votre temps (succès 🚪).
+
+## Fausses pistes (à tester)
+- **Bibliothèque → le registre rouge qui dépasse** : piège assumé (fausse sonnette d'alarme) — pur Milverton.
+- Lampe, cigares, braises, globe, échelle, manteau : narration d'ambiance, aucun objet.
+- **Tiroir avant la clef** : « il faut une petite clef » ; **portrait avant le billet** : indice d'orientation ; **verrou avant les lettres** : refus héroïque.
+- **Mauvais code** : message d'aide (« relisez le billet ; regardez la pendule »).
+- **Chrono à zéro** : la poignée tourne — écran de défaite, bouton « Retenter le cambriolage ».
+
+## Ambiance sonore (générative, zéro fichier)
+Tic-tac de pendule dès l'entrée ; **il double de cadence sous 2 minutes** ; craquements de parquet aléatoires toutes les 12-30 s. Fermeture/fin de partie = silence.
